@@ -12,7 +12,7 @@ class ArenaPulse:
         self.base_url = os.environ.get("GROQ_URI", "https://api.groq.com/openai/v1")
         self.client = OpenAI(base_url=self.base_url,
                              api_key=self.api_key)
-        self.model = model or os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
+        self.model = model or os.environ.get("GROQ_MODEL") or "openai/gpt-oss-120b"
         self.system_prompt = """
 You are an assistant that analyzes the contents of a web scrapper and provides a specific news from the summary provided in 100 words, ignoring text that might be navigation related.
 The contents can be about sports, geopolitics, esports, space, etc., so create crisp and engaging titles and summarize accordingly.

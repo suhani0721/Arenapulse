@@ -14,7 +14,7 @@ class ChatBot:
             base_url="https://api.groq.com/openai/v1",
             api_key=os.environ["groq_api_key"]
         )
-        self.model = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
+        self.model = os.environ.get("GROQ_MODEL") or "openai/gpt-oss-120b"
         self.tavily = TavilyClient(api_key=os.environ["search_api_key"])
         
         # Available topics for random news
@@ -144,6 +144,7 @@ When presenting news:
 Provide a helpful, well-formatted markdown response."""
                 response = self.client.chat.completions.create(
                     model=self.model,
+                    reasoning_effort="low",
                     messages=[
                         {"role": "system", "content": self.messages[0]["content"]},
                         {"role": "user", "content": context}
@@ -157,9 +158,10 @@ Provide a helpful, well-formatted markdown response."""
             else:
                 response = self.client.chat.completions.create(
                     model=self.model,
+                    reasoning_effort="low",
                     messages=self.messages,
                     temperature=0.7,
-                    max_tokens=2000
+                    max_tokens=1500
                 )
                 result = response.choices[0].message.content
             

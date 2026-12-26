@@ -6,6 +6,21 @@ from utils.web_scrapper import WebScrapper
 from utils.database import Database
 import base64
 from io import BytesIO
+
+ERROR_ARTICLE_MESSAGE = "The provided summary does not contain sufficient information to generate a coherent news article."
+
+
+def is_invalid_generated_post(post: Dict) -> bool:
+    title = str(post.get("title") or "").strip().lower()
+    content = str(post.get("content") or "").strip().lower()
+    return (
+        not title
+        or not content
+        or title == "error"
+        or content == ERROR_ARTICLE_MESSAGE.lower()
+    )
+
+
 class AgentState(TypedDict):
     results:List[Dict]
     posts:List[Dict]
@@ -19,9 +34,6 @@ def post_generation(state:AgentState)->AgentState:
     post_generator = ArenaPulse()
     for result in state["results"]:
         response = post_generator.create_post(results=result)
-        title = str(response.get("title") or "").strip()
-        if not title or title.lower() == "error" or not response.get("content"):
-            raise ValueError("The model did not return a usable article. Please try again.")
         state["posts"].append(response)
     return state
     
@@ -29,8 +41,11 @@ def post_generation(state:AgentState)->AgentState:
 def image_generation(state: AgentState) -> AgentState:
     image_generator = ImageforArenaPulse()
     for post in state["posts"]:
+        if is_invalid_generated_post(post):
+            continue
+
         try:
-            pil_image = image_generator.generate_image_arena(post["image_prompt"])
+            pil_image = image_generator.generate_image_arena(post.get("image_prompt"))
         except Exception as e:
             # Publish the article without an image instead of losing it
             print(f"Image skipped: {e}")
@@ -46,6 +61,9 @@ def image_generation(state: AgentState) -> AgentState:
 def save_to_db(state:AgentState)->AgentState:
     db = Database()
     for post in state["posts"]:
+        if is_invalid_generated_post(post):
+            continue
+
         db.save_post(post=post)
     return state
 
