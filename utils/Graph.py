@@ -19,6 +19,9 @@ def post_generation(state:AgentState)->AgentState:
     post_generator = ArenaPulse()
     for result in state["results"]:
         response = post_generator.create_post(results=result)
+        title = str(response.get("title") or "").strip()
+        if not title or title.lower() == "error" or not response.get("content"):
+            raise ValueError("The model did not return a usable article. Please try again.")
         state["posts"].append(response)
     return state
     
