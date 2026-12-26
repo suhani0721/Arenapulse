@@ -5,14 +5,14 @@ import json
 
 load_dotenv()
 class ArenaPulse:
-    def __init__(self, api_key=None, model="llama-3.3-70b-versatile"):
+    def __init__(self, api_key=None, model=None):
         self.api_key = api_key or os.environ.get("groq_api_key")
         if not self.api_key:
             raise ValueError("GROQ API key not found in environment variables.")
-        self.base_url = os.environ.get("GROQ_URI")
+        self.base_url = os.environ.get("GROQ_URI", "https://api.groq.com/openai/v1")
         self.client = OpenAI(base_url=self.base_url,
                              api_key=self.api_key)
-        self.model = model
+        self.model = model or os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
         self.system_prompt = """
 You are an assistant that analyzes the contents of a web scrapper and provides a specific news from the summary provided in 100 words, ignoring text that might be navigation related.
 The contents can be about sports, geopolitics, esports, space, etc., so create crisp and engaging titles and summarize accordingly.
@@ -75,7 +75,9 @@ If any summary doesn't provide optimal results or tells messages likes website u
 
         content = response.choices[0].message.content.strip()
 
-        if content.startswith("output"):
-            content = content.split("=", 1)[1].strip()
+        # Keep only the JSON object, even if the model adds "output =" or code fences
+        start, end = content.find("{"), content.rfind("}")
+        if start == -1 or end == -1:
+            raise ValueError("The model did not return JSON.")
 
-        return json.loads(content)
+        return json.loads(content[start:end + 1])
