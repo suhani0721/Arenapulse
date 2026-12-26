@@ -15,7 +15,7 @@ class ImageforArenaPulse:
 
         # Proper Inference Client (2026 supported way)
         self.client = InferenceClient(
-            provider="hf-inference",
+            provider="auto",  # use any provider that currently serves the model
             api_key=self.api_key,
         )
 

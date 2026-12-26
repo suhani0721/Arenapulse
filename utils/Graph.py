@@ -26,9 +26,14 @@ def post_generation(state:AgentState)->AgentState:
 def image_generation(state: AgentState) -> AgentState:
     image_generator = ImageforArenaPulse()
     for post in state["posts"]:
-        pil_image = image_generator.generate_image_arena(post["image_prompt"])
+        try:
+            pil_image = image_generator.generate_image_arena(post["image_prompt"])
+        except Exception as e:
+            # Publish the article without an image instead of losing it
+            print(f"Image skipped: {e}")
+            continue
         buffer = BytesIO()
-        pil_image.save(buffer, format="JPEG")
+        pil_image.convert("RGB").save(buffer, format="JPEG")
         image_bytes = buffer.getvalue()
         image_base64 = base64.b64encode(image_bytes).decode("utf-8")
         post["image"] = image_base64
